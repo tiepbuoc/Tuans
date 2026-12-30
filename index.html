@@ -43769,7 +43769,7 @@ vGw = (modelMatrix * gwp).xyz;`), t.fragmentShader = t.fragmentShader.replace("#
             L = 0;
         r.ripple = (P, z, k = 1) => {
             _.uniforms.uRipple.value[C].set(P, z, L, k), C = (C + 1) % 4
-        }, r.inPool = (P, z) => P > ms.x0 && P < ms.x1 && z > ms.z0 && z < ms.z1, e.addCollider(ms.x0, ms.water - .05, ms.z0, ms.x1, ms.water, ms.z1, "water", {
+        }, r.inPool = (P, z) => [ms, window.SPIKE.POOL].some(q => P > q.x0 && P < q.x1 && z > q.z0 && z < q.z1), e.addCollider(ms.x0, ms.water - .05, ms.z0, ms.x1, ms.water, ms.z1, "water", {
             noMove: !0,
             water: !0
         }), r.update.push(P => {
@@ -106358,11 +106358,12 @@ vCard = aCard; vCuv = uv;`).replace("#include <project_vertex>", `#include <proj
             }
         };
     window.SPIKE = (() => {
+        const POOL = { x0: -20, x1: 20, z0: 52, z1: 72 };
         const WIN = 8, HALF = 5, PREP = 12, ROUND = 100, FUSE = 45, PLANT = 4, DEF = 7;
         const SITES = { A: { x0: -51, x1: -35, z0: -30, z1: -14, cx: -43, cz: -22 }, B: { x0: 35, x1: 51, z0: -30, z1: -14, cx: 43, cz: -22 } };
         const inSite = p => Object.keys(SITES).find(k => { const s = SITES[k]; return p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1 && p.y < 1.5 });
         const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) + Math.abs(a.y - b.y) * 3;
-        const S = { WIN, HALF, PREP, ROUND, SITES, round: 1, atk: 0, st: "carried", carrier: null, pos: { x: 0, y: 0, z: 0 }, fuse: 0, prog: 0, actor: null, kept: 0, plan: "A", m: null };
+        const S = { POOL, WIN, HALF, PREP, ROUND, SITES, round: 1, atk: 0, st: "carried", carrier: null, pos: { x: 0, y: 0, z: 0 }, fuse: 0, prog: 0, actor: null, kept: 0, plan: "A", m: null };
         let marker, hud, bar, info, btn;
         const keys = () => window.__inp ? window.__inp.keys : new Set;
         const holding = () => keys().has("KeyF");
@@ -106374,7 +106375,37 @@ vCard = aCard; vCuv = uv;`).replace("#include <project_vertex>", `#include <proj
             const B = (x0, z0, x1, z1, h, mat, surf) => w.box(x0, 0, z0, x1, h, z1, mat, { surf: surf || "concrete", ao: !0 });
             const wall = (x0, z0, x1, z1, h = 4.2) => (B(x0, z0, x1, z1, h, M.exterior), w.box(x0 - .06, h, z0 - .06, x1 + .06, h + .12, z1 + .06, M.blackMetal, { collide: !1 }));
             const crate = (x, z, sx, sz, h, mat) => (B(x - sx / 2, z - sz / 2, x + sx / 2, z + sz / 2, h, mat || M.walnut, "wood"), w.box(x - sx / 2 - .03, h - .14, z - sz / 2 - .03, x + sx / 2 + .03, h + .02, z + sz / 2 + .03, M.blackMetal, { collide: !1 }));
-            wall(-56.6, -41.6, 56.6, -41, 6), wall(-56.6, 43, 56.6, 43.6, 6), wall(-56.6, -41, -56, 43, 6), wall(56, -41, 56.6, 43, 6);
+            // ---------- cánh nam: hồ bơi lớn (map rộng 1.5 lần), vỏ tòa nhà và ban công ----------
+            const P = S.POOL, deco = (x0, y0, z0, x1, y1, z1, mat) => w.box(x0, y0, z0, x1, y1, z1, mat, { collide: !1 });
+            F(-56, 43, 56, P.z0, M.oakFloor), F(-56, P.z1, 56, 80, M.oakFloor), F(-56, P.z0, P.x0, P.z1, M.marbleFloor), F(P.x1, P.z0, 56, P.z1, M.marbleFloor);
+            w.box(P.x0, -1.6, P.z0, P.x1, -1.1, P.z1, M.poolTile, { surf: "stone" });
+            for (let n = 0; n < 3; n++) w.box(P.x0 + n * .5, -1.1, 58, P.x0 + (n + 1) * .5, -.28 * (n + 1), 66, M.poolTile, { surf: "stone" });
+            const water = new ae(new Ge(P.x1 - P.x0, P.z1 - P.z0), new li({ color: 0x2fc9c2, transparent: !0, opacity: .55, depthWrite: !1 }));
+            water.rotation.x = -Math.PI / 2, water.position.set((P.x0 + P.x1) / 2, -.14, (P.z0 + P.z1) / 2), water.layers.set(1), scene.add(water);
+            // ban công bao quanh, lan can hở từng đoạn: rơi xuống là chết
+            F(-61, -46, 61, -41, M.terraceStone), F(-61, 80, 61, 85, M.terraceStone), F(-61, -41, -56, 80, M.terraceStone), F(56, -41, 61, 80, M.terraceStone);
+            const rail = (x0, z0, x1, z1) => (B(x0, z0, x1, z1, 1.05, M.blackMetal, "metal"), deco(x0, 1.05, z0, x1, 1.14, z1, M.walnut));
+            for (let x = -61; x < 60; x += 14) { const e = Math.min(61, x + 9); rail(x, -46, e, -45.8), rail(x, 84.8, e, 85); }
+            for (let z = -46; z < 84; z += 14) { const e = Math.min(85, z + 9); rail(-61, z, -60.8, e), rail(60.8, z, 61, e); }
+            // tường ngoài cao 8m, chừa cửa ra ban công
+            const run = (a, b, doors, f) => { let c = a; for (const d of doors) f(c, d - 2.5), deco(...(f(null, d) || [0, 0, 0, 0, 0, 0]), M.blackMetal), c = d + 2.5; f(c, b); };
+            for (const x of [-56.6, 56]) run(-41, 80, [-20, 2, 28, 62], (a, b) => a === null ? [x, 3.4, b - 2.5, x + .6, 8, b + 2.5] : void wall(x, a, x + .6, b, 8));
+            for (const z of [-41.6, 80]) run(-56.6, 56.6, [-30, 0, 30], (a, b) => a === null ? [b - 2.5, 3.4, z, b + 2.5, 8, z + .6] : void wall(a, z, b, z + .6, 8));
+            for (const [a, b] of [[-56, -40], [-28, -6], [6, 28], [40, 56]]) wall(a, 43, b, 43.6, 6);
+            // trần khung kính trên toàn bộ tòa nhà và cột đỡ
+            for (let z = -41; z <= 80; z += 11) deco(-56, 8, z - .15, 56, 8.35, z + .15, M.blackMetal);
+            for (let x = -56; x <= 56; x += 14) deco(x - .12, 8.35, -41, x + .12, 8.6, 80, M.blackMetal);
+            for (const x of [-42, -28, 28, 42]) for (const z of [51, 73]) B(x - .5, z - .5, x + .5, z + .5, 8, M.marbleDark), deco(x - .65, 0, z - .65, x + .65, .25, z + .65, M.blackMetal);
+            // ghế tắm nắng quanh hồ
+            for (let x = -18; x <= 18; x += 6) for (const z of [49, 75]) crate(x, z, 1, 2.2, .45), deco(x - .5, .45, z - 1.1, x + .5, .9, z - .8, M.walnut), deco(x + 1.4, 0, z, x + 1.5, 2.3, z + .1, M.blackMetal), deco(x + .5, 2.3, z - .9, x + 2.4, 2.4, z + 1, M.marbleDark);
+            // quầy bar phía tây, phòng ăn phía đông
+            crate(-47, 62, 1.4, 12, 1.15, M.marbleDark), crate(-53, 62, .8, 12, 2.6);
+            for (let z = 57; z <= 67; z += 2.5) crate(-45.3, z, .6, .6, .75);
+            for (const x of [36, 46]) for (const z of [56, 66]) crate(x, z, 2.2, 2.2, .85), crate(x - 2, z, .7, .7, .5), crate(x + 2, z, .7, .7, .5);
+            // chòi nghỉ, bồn cây, vách nấp
+            for (const [x, z] of [[-34, 50], [34, 74], [-34, 74], [34, 50]]) crate(x, z, 2.6, 2.6, 1.2), deco(x - 1, 1.2, z - 1, x + 1, 2.4, z + 1, M.terraceStone);
+            for (const x of [-14, 0, 14]) wall(x - 2, 47, x + 2, 47.6, 1.3);
+            for (const [x, z] of [[-25, 56], [-25, 68], [25, 56], [25, 68], [-10, 78], [10, 78]]) crate(x, z, 1.6, 1.6, 1.25, M.marbleDark);
             // lane walls, west (A) then east (B)
             wall(-56, 14, -44, 14.8), wall(-38, 14, -28, 14.8), wall(-47, -5, -28, -4.2), wall(-43, 27, -42.2, 37);
             wall(44, 8, 56, 8.8), wall(28, 8, 38, 8.8), wall(28, -9, 47, -8.2), wall(42.2, 27, 43, 37);
@@ -106401,13 +106432,13 @@ vCard = aCard; vCuv = uv;`).replace("#include <project_vertex>", `#include <proj
         };
         S.nav = (nav, world) => {
             const free = (x, z) => !world.overlap(x - .45, .32, z - .45, x + .45, 1.7, z + .45, !0) && world.groundAt(x, z, .6) > -.3;
-            for (let z = -38; z <= 40; z += 4.5)
+            for (let z = -38; z <= 77.5; z += 4.5)
                 for (let x = -53.5; x <= 54; x += 4.5) {
                     if (Math.abs(x) < 29.5 && z > -21.5 && z < 23.5) continue;
                     free(x, z) && nav.add(x, 0, z, "")
                 }
             // door pairs through the hotel shell
-            for (const [x, z] of [[-30, 3.5], [-26.5, 3.5], [-30, -14], [-26.5, -14], [30, 3.5], [26.5, 3.5], [30, -14], [26.5, -14], [0, -22], [0, -18.5], [-24, 10], [-25, 12], [24, 10], [25, 12], [-25, 20], [25, 20], [-25, 24], [25, 24], [-20, 24], [20, 24], [0, 24], [-10, 23.5], [10, 23.5]])
+            for (const [x, z] of [[-30, 3.5], [-26.5, 3.5], [-30, -14], [-26.5, -14], [30, 3.5], [26.5, 3.5], [30, -14], [26.5, -14], [0, -22], [0, -18.5], [-24, 10], [-25, 12], [24, 10], [25, 12], [-25, 20], [25, 20], [-25, 24], [25, 24], [-20, 24], [20, 24], [0, 24], [-10, 23.5], [10, 23.5], [-34, 41], [-34, 45.5], [0, 41], [0, 45], [34, 41], [34, 45.5]])
                 free(x, z) && nav.add(x, 0, z, "")
         };
 
@@ -106692,15 +106723,18 @@ vCard = aCard; vCuv = uv;`).replace("#include <project_vertex>", `#include <proj
                 if (!d || d.parentElement.querySelector("[data-inv]")) return;
                 const b = d.cloneNode(!0);
                 b.removeAttribute("data-act"), b.dataset.inv = "", b.classList.remove("primary"), b.querySelector("b").textContent = "TÚI ĐỒ";
-                b.addEventListener("click", e => { e.stopPropagation(), box.style.display = "flex", draw() }), d.after(b)
+                b.addEventListener("click", e => { e.stopPropagation(), window.ZOPEN("inv") }), d.after(b);
+                const c = b.cloneNode(!0); c.querySelector("b").textContent = "CỬA HÀNG", c.addEventListener("click", e => { e.stopPropagation(), window.ZOPEN("shop") }), b.after(c)
             }, 500)
         };
         document.body ? init() : addEventListener("DOMContentLoaded", init);
         return {
             V,
-            skin: id => skin[id] || "factory",
+            guns: G, skins: yr,
+            skin: id => { const k = skin[id]; return k && window.ZSHOP?.me().owned?.[id + "_" + k] ? k : "factory" },
+            equip: (id, k) => { skin[id] = k, Vw.clear(); try { localStorage.setItem("zr-skins", JSON.stringify(skin)) } catch {} },
             base: id => V[id] ? V[id][0] : id,
-            build: id => ({ ...Zi(V[id] ? V[id][0] : id), ...(V[id] ? V[id][3] : {}), camo: skin[id] || "factory" }),
+            build: id => ({ ...Zi(V[id] ? V[id][0] : id), ...(V[id] ? V[id][3] : {}), camo: window.ARM.skin(id) }),
             def: id => {
                 if (!V[id]) return Dg(id);
                 const d = Dg(V[id][0], window.ARM.build(id));
@@ -109858,7 +109892,7 @@ vCard = aCard; vCuv = uv;`).replace("#include <project_vertex>", `#include <proj
             attach(t) {
                 this.ctx = t;
                 try {
-                    let e = this.studio = new F7({
+                    let e = this.studio = window.ZST = new F7({
                         buildGun: t.buildGun,
                         buildGrenade: t.buildGrenade
                     });
@@ -112324,38 +112358,14 @@ ${o.filename||""}:${o.lineno||""}`
     if (!u) return;
     meRef = db.ref('users/' + u.uid);
     meRef.transaction(d => d || { coins: 1000 });
-    meRef.on('value', s => { me = { coins: 0, owned: {}, ...s.val() }; decorate(true); });
+    meRef.on('value', s => { me = { coins: 0, owned: {}, ...s.val() }; });
   });
 
-  // Túi đồ: vẽ skin lên hình súng, bắt mua trước khi trang bị
-  const gunNow = () => $('.inv nav .on')?.dataset.g || 'ar';
-  function decorate(force) {
-    const gun = gunNow();
-    document.querySelectorAll('.inv [data-s]').forEach((b, n) => {
-      const s = b.dataset.s, i = b.querySelector('i');
-      if (!force && i.firstChild) return;
-      const cols = b.style.getPropertyValue('--k').split(','), id = 'zg' + n;
-      i.innerHTML = `<svg viewBox="0 0 100 46"><defs><pattern id="${id}" width="18" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
-        <rect width="18" height="14" fill="${cols[0]}"/><path d="M0 3q5-5 9 1t9 0v4q-6 5-10 0T0 9z" fill="${cols[1] || cols[0]}"/></pattern></defs>
-        <path d="${ART[BASE[gun] || gun]}" fill="url(#${id})" stroke="#ece8e1" stroke-width=".4"/></svg>`;
-      const small = b.querySelector('small');
-      if (price(s) && !me.owned?.[`${gun}_${s}`]) small.textContent = `Mua ${price(s)} xu (có ${me.coins})`;
-      else if (small.textContent.startsWith('Mua')) small.textContent = 'Trang bị';
-    });
-  }
-  new MutationObserver(() => decorate()).observe(document.body, { childList: true, subtree: true });
-  addEventListener('click', e => {
-    const b = e.target.closest?.('.inv [data-s]'); if (!b) return;
-    const key = `${gunNow()}_${b.dataset.s}`, cost = price(b.dataset.s);
-    if (!cost || me.owned?.[key]) return;
-    e.stopPropagation();
-    if (me.coins < cost) return alert('Không đủ xu');
-    if (confirm(`Mua skin này với ${cost} xu?`)) meRef.transaction(d => {
-      if (!d) return d;
-      if (d.coins < cost || d.owned?.[key]) return;
-      d.coins -= cost; d.owned = { ...d.owned, [key]: true }; return d;
-    });
-  }, true);
+  window.ZSHOP = { me: () => me, price: k => price(k), buy: (key, cost) => meRef.transaction(d => {
+    if (!d) return d;
+    if (d.coins < cost || d.owned?.[key]) return;
+    d.coins -= cost; d.owned = { ...d.owned, [key]: true }; return d;
+  }) };
 
   // Lobby
   const roomRef = () => db.ref('rooms/' + code);
@@ -112807,4 +112817,84 @@ html body .zb{border:1px solid #ffc48a;box-shadow:0 0 14px #ff6a00;background:#f
 html body .ag,html body .inv{background:radial-gradient(100% 70% at 50% 110%,#ff5a0050,transparent),#0d0602}
 @media (prefers-reduced-motion:reduce){html body h1 span{animation:none!important}}
 </style>
+<style>
+.zsh{position:fixed;inset:0;z-index:1500;display:flex;flex-direction:column;gap:8px;padding:10px 3vw;box-sizing:border-box;background:radial-gradient(90% 70% at 70% 100%,#ff5a0055,transparent),#0d0602;color:#fff4ea;font:14px system-ui,sans-serif}
+.zsh[hidden]{display:none}.zsh header,.zsh nav{display:flex;gap:8px;align-items:center;overflow-x:auto;flex:none}.zsh h2{margin:0 auto 0 0;text-shadow:0 0 10px #ff6a00}
+.zsh button{font:inherit;color:inherit;background:#2a1004;border:1px solid #ff7a1a80;border-radius:4px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.zsh .on{box-shadow:0 0 12px #ff6a00,inset 0 0 12px #ff6a0080}.zsh main{flex:1;display:grid;grid-template-columns:1fr 1.2fr;gap:12px;min-height:0}
+.zsh .l{display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow:auto;align-content:start}.zsh .l img{width:100%;height:60px;object-fit:contain;pointer-events:none}
+.zsh .l button{white-space:normal}.zsh .r{display:flex;flex-direction:column;gap:8px;min-height:0}.zv{flex:1;min-height:0;border:1px solid #ff7a1a60}
+.zsh .act{background:#ff6a00;color:#1a0800;font-weight:700}
+</style>
+<script>
+(() => {
+  const box = document.createElement('div'); box.className = 'zsh'; box.hidden = true;
+  box.innerHTML = '<header></header><nav></nav><main><div class=l></div><div class=r><div class=zv></div><b class=nm></b><button class=act></button></div></main>';
+  document.body.append(box);
+  const q = s => box.querySelector(s), A = () => window.ARM, S = () => window.ZSHOP;
+  let mode, gun = 'ar', sel, items = [], raf, last;
+  const owned = (g, s) => s === 'factory' || !!S().me().owned?.[g + '_' + s];
+  const build = (g, s) => ({ ...A().build(g), camo: s });
+  // Cửa hàng ngày: cùng một ngày thì ai cũng thấy 4 món giống nhau
+  function daily() {
+    let h = 0; for (const c of new Date().toLocaleDateString('sv')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const rnd = n => { h = (h + 0x6D2B79F5) >>> 0; let t = Math.imul(h ^ h >>> 15, h | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) % n; };
+    const guns = A().guns.map(g => g[0]), skins = A().skins.filter(s => s.id !== 'factory');
+    return Array.from({ length: 4 }, () => [guns.splice(rnd(guns.length), 1)[0], skins[rnd(skins.length)].id]);
+  }
+  const name = ([g, s]) => A().guns.find(x => x[0] === g)[1] + ' · ' + A().skins.find(x => x.id === s).name;
+  function show(i) {
+    sel = items[i]; const [g, s] = sel, st = window.ZST;
+    q('.nm').textContent = name(sel);
+    if (st) { st.mount(q('.zv')); st.select(A().base(g), build(g, s), 'inspect'); }
+    box.querySelectorAll('.l button').forEach((b, n) => b.classList.toggle('on', n === i));
+    const act = q('.act'), has = owned(g, s), on = A().skin(g) === s;
+    act.textContent = mode === 'shop' ? (has ? 'Đã sở hữu' : `Mua ${S().price(s)} xu`) : on ? 'Đang trang bị' : 'Trang bị';
+    act.disabled = mode === 'shop' ? has : on;
+  }
+  function draw(i = 0) {
+    items = mode === 'shop' ? daily() : A().skins.filter(s => owned(gun, s.id)).map(s => [gun, s.id]);
+    q('header').innerHTML = `<h2>${mode === 'shop' ? 'Cửa hàng hôm nay' : 'Túi đồ'}</h2><span>${S().me().coins} xu</span><button data-x>Đóng</button>`;
+    q('nav').innerHTML = mode === 'shop' ? '<small>Đổi món mới lúc 0 giờ</small>' : A().guns.map(g => `<button data-g="${g[0]}" class="${g[0] === gun ? 'on' : ''}">${g[1]}</button>`).join('');
+    q('.l').innerHTML = items.map(([g, s], n) => `<button data-i="${n}"><img alt="" src="${window.ZST?.card(A().base(g), build(g, s)) || ''}"><br>${name([g, s])}</button>`).join('');
+    show(i);
+  }
+  function tick(t) {
+    if (box.hidden) return;
+    window.ZST?.frame(Math.min(.05, (t - last) / 1000 || 0)); last = t; raf = requestAnimationFrame(tick);
+  }
+  window.ZOPEN = m => { if (!S()) return; mode = m; box.hidden = false; draw(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
+  box.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if ('x' in b.dataset) box.hidden = true;
+    else if (b.dataset.g) { gun = b.dataset.g; draw(); }
+    else if (b.dataset.i) show(+b.dataset.i);
+    else if (b.matches('.act')) {
+      const [g, s] = sel, i = items.indexOf(sel);
+      if (mode === 'inv') A().equip(g, s);
+      else if (S().me().coins < S().price(s)) return alert('Không đủ xu');
+      else if (confirm(`Mua ${name(sel)}?`)) await S().buy(g + '_' + s, S().price(s));
+      draw(i);
+    }
+  };
+})();
+</script>
+<script>
+(() => {
+  const playing = () => { const s = window.GH?.debug?.match?.state; return !!s && s !== 'idle' && s !== 'end'; };
+  const typing = e => /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
+  // Chỉ chặn hành động của trình duyệt, game vẫn nhận phím
+  addEventListener('keydown', e => {
+    if (playing() && !typing(e) && (e.ctrlKey || e.metaKey || e.altKey || /^F(1|3|5|6|7)$/.test(e.code))) e.preventDefault();
+  }, true);
+  addEventListener('contextmenu', e => { if (playing()) e.preventDefault(); }, true);
+  // Ctrl+W không chặn được bằng preventDefault: hỏi lại trước khi đóng
+  addEventListener('beforeunload', e => { if (playing()) { e.preventDefault(); e.returnValue = ''; } });
+  // Toàn màn hình trên Chrome/Edge máy tính: khoá luôn Ctrl+W/T/N
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) navigator.keyboard?.lock?.(['KeyW', 'KeyT', 'KeyN']).catch(() => {});
+    else navigator.keyboard?.unlock?.();
+  });
+})();
+</script>
 </body></html>
