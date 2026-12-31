@@ -639,6 +639,8 @@ else{P.clear();stick(0,0);js.style.left=js.style.top="";tc.querySelectorAll(".on
 .sel [data-lock]{background:#ff4655;font-size:24px;letter-spacing:.1em;padding:10px 60px}.sel [data-lock]:disabled{opacity:.45;cursor:default}
 .sel .team{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.sel .team div{width:104px;text-align:center;background:#101822cc;border-bottom:3px solid #50e3c2;padding:4px;overflow:hidden;white-space:nowrap}
 .sel .team img,.sel .team span{width:56px;height:56px;display:block;margin:auto;line-height:56px}
+.sel .team{align-items:flex-end}.sel .team .me{width:124px;font-size:18px;border:1px solid #f5d061;border-bottom-width:4px}
+.sel .team .me img,.sel .team .me span{width:67px;height:67px;line-height:67px}
 @media(max-width:640px){.sel{grid-template-columns:110px 1fr}.sel .info{grid-column:1/-1}}
 </style>
 <script>
@@ -684,10 +686,13 @@ else{P.clear();stick(0,0);js.style.left=js.style.top="";tc.querySelectorAll(".on
   }
   function mates() {
     const el = performance.now() - t0;
-    const html = team.map((r, i) => {
+    const cards = team.map((r, i) => {
       const p = r.uid ? picks[r.id] : el > 900 + i * 800 ? r.pick ?? r.id % 2 : undefined;
       return `<div>${p === undefined ? '<span>?</span>' : `<img alt="" src="${thumbs[p]}">`}${String(r.name).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)}<br>${p === undefined ? 'Đang chọn' : ['Doger', 'Bimbimbambam'][p]}</div>`;
-    }).join('');
+    });
+    // thẻ của mình nằm giữa, to hơn thẻ đồng đội
+    cards.splice(Math.ceil(cards.length / 2), 0, `<div class=me>${sel === null ? '<span>?</span>' : `<img alt="" src="${thumbs[sel]}">`}Bạn<br>${sel === null ? 'Đang chọn' : ['Doger', 'Bimbimbambam'][sel]}</div>`);
+    const html = cards.join('');
     const box = root.querySelector('.team'); if (box._h !== html) box.innerHTML = box._h = html;
   }
   function open() {
