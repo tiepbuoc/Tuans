@@ -62466,18 +62466,8 @@ uniform vec2 uSunXZ;`).replace("#include <dithering_fragment>", `#include <dithe
     var sR = 55,
         nR = o => 350 * (o - 1) * (o - 1) + 650 * (o - 1);
 
-    function zg(o = mi.xp) {
-        let t = 1;
-        for (; t < sR && o >= nR(t + 1);) t++;
-        let e = nR(t),
-            s = t >= sR ? e : nR(t + 1);
-        return {
-            rank: t,
-            into: o - e,
-            span: Math.max(1, s - e),
-            t: t >= sR ? 1 : (o - e) / (s - e),
-            title: pI[Math.min(pI.length - 1, Math.floor((t - 1) / 5))]
-        }
+    function zg() {
+        return window.ZRANK?.info() || { rr: 0, rank: 1, into: 0, span: 100, t: 0, title: "Iron I" }
     }
     var pI = ["RECRUIT", "OPERATOR", "SPECIALIST", "SERGEANT", "LIEUTENANT", "CAPTAIN", "MAJOR", "COLONEL", "COMMANDER", "VANGUARD", "LEGEND"];
 
@@ -62525,9 +62515,7 @@ uniform vec2 uSunXZ;`).replace("#include <dithering_fragment>", `#include <dithe
         let e = zg(),
             s = Math.round(o * 1 + (t ? 600 : 250));
         return mi.xp += s, mi.matches++, t && mi.wins++, rR(), {
-            gained: s,
-            before: e,
-            after: zg()
+            ...(window.ZRANK ? window.ZRANK.apply(t ? 0 : window.GH.debug.match.scores[0] === window.GH.debug.match.scores[1] ? -1 : 1, window.GH.debug.match.player.kills, window.GH.debug.match.player.deaths) : { gained: 0, before: e, after: e })
         }
     }
 
@@ -109241,10 +109229,10 @@ vCard = aCard; vCuv = uv;`).replace("#include <project_vertex>", `#include <proj
                 } else t === "again" ? s.onAgain() : t === "tomenu" && s.onQuit()
             }
             _refreshMain() {
-                ce("diffv").textContent = Ag[_s.difficulty].label;
+                ce("diffv").textContent = Ag[_s.difficulty].label, window.ZRANKREFRESH = () => this._refreshMain();
                 let l = zg(),
                     c = mi.matches ? Math.round(mi.wins / mi.matches * 100) : 0;
-                ce("pcard").innerHTML = `<div class="pc-top">${z7(l.rank)}<div class="pc-id"><div class="pc-k">OPERATOR</div><div class="pc-lvl"><b>${l.rank}</b><span>${l.title}</span></div><div class="xpbar"><i></i></div><div class="pc-xp"><span>${lr(l.into)} / ${lr(l.span)} XP</span><span>${l.t>=1?"MAX RANK":"RANK "+(l.rank+1)}</span></div></div></div>
+                ce("pcard").innerHTML = `<div class="pc-top">${window.ZRANK?.badge(l.rank) || ""}<div class="pc-id"><div class="pc-k">OPERATOR</div><div class="pc-lvl"><b>${l.title}</b></div><div class="xpbar"><i></i></div><div class="pc-xp"><span>${lr(l.into)} / 100 RR</span><span>${l.rr>=2600?"BẬC CAO NHẤT":window.ZRANK?.info(l.rank*100).title||""}</span></div></div></div>
       <div class="pc-stats"><div><b>${lr(mi.matches)}</b><span>MATCHES</span></div><div><b>${lr(mi.wins)}</b><span>WINS</span></div><div><b>${c}%</b><span>WIN RATE</span></div><div><b>${lr(mi.kills)}</b><span>ELIMS</span></div></div>`;
                 let h = ce("pcard").querySelector(".xpbar i");
                 requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -109752,9 +109740,9 @@ vCard = aCard; vCuv = uv;`).replace("#include <project_vertex>", `#include <proj
       <div class="e-s">${Hh(0)}<span class="t0">${Ih[0]}</span><b data-roll="${r}">0</b><i>\u2014</i><b data-roll="${l}">0</b><span class="t1">${Ih[1]}</span>${Hh(1)}</div>
       <div class="e-cols">
         <div class="e-col"><div class="sech"><span>PROGRESSION</span><span id="e-rk"></span></div>
-          <div class="e-rank"><span id="e-emb">${z7(g.before.rank)}</span><div class="pc-id" style="flex:1"><div class="pc-lvl"><b id="e-lv">${g.before.rank}</b><span id="e-tt">${g.before.title}</span><em class="e-up" id="e-up">RANK UP</em></div><div class="xpbar"><i id="e-bar" style="transition:none;transform:scaleX(${g.before.t})"></i></div><div class="e-xpl"><span id="e-into"></span><span id="e-next"></span></div></div></div>
-          <div style="display:flex;justify-content:space-between;align-items:flex-end;margin:1.6rem 0 .2rem"><div class="e-xp"><span>+</span><span data-roll="${g.gained}" data-fmt="1">0</span><small>XP</small></div><div class="e-xpl" style="flex-direction:column;align-items:flex-end;gap:.2rem;margin:0"><span>MATCH SCORE &nbsp; +${lr(a.score)}</span><span>${t===0?"VICTORY":"COMPLETION"} BONUS &nbsp; +${lr(b)}</span></div></div>
-          <div class="pc-stats e-career"><div><b>${lr(mi.matches)}</b><span>MATCHES</span></div><div><b>${lr(mi.wins)}</b><span>WINS</span></div><div><b>${lr(mi.kills)}</b><span>ELIMS</span></div><div><b>${lr(mi.xp)}</b><span>TOTAL XP</span></div></div></div>
+          <div class="e-rank"><span id="e-emb">${window.ZRANK?.badge(g.before.rank) || ""}</span><div class="pc-id" style="flex:1"><div class="pc-lvl"><b id="e-lv">${g.before.title}</b><span id="e-tt"></span><em class="e-up" id="e-up">RANK UP</em></div><div class="xpbar"><i id="e-bar" style="transition:none;transform:scaleX(${g.before.t})"></i></div><div class="e-xpl"><span id="e-into"></span><span id="e-next"></span></div></div></div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;margin:1.6rem 0 .2rem"><div class="e-xp"><span>${g.gained<0?"−":"+"}</span><span data-roll="${Math.abs(g.gained)}" data-fmt="1">0</span><small>RR</small></div><div class="e-xpl" style="flex-direction:column;align-items:flex-end;gap:.2rem;margin:0"><span>MATCH SCORE &nbsp; ${lr(a.score)}</span><span>${t===0?"THẮNG":t===1?"THUA":"HÒA"}</span></div></div>
+          <div class="pc-stats e-career"><div><b>${lr(mi.matches)}</b><span>MATCHES</span></div><div><b>${lr(mi.wins)}</b><span>WINS</span></div><div><b>${lr(mi.kills)}</b><span>ELIMS</span></div><div><b>${lr(g.after.rr||0)}</b><span>TỔNG RR</span></div></div></div>
         <div class="e-col"><div class="sech"><span>YOUR PERFORMANCE</span><span>${Ih[0]}</span></div>
           <div class="e-stats"><div class="hl"><b data-roll="${a.score}" data-fmt="1">0</b><span>SCORE</span></div><div><b data-roll="${a.kills}">0</b><span>ELIMS</span></div><div><b data-roll="${a.deaths}">0</b><span>DEATHS</span></div><div><b>${(a.deaths?a.kills/a.deaths:a.kills).toFixed(2)}</b><span>K/D RATIO</span></div>
             <div><b><em data-roll="${h}">0</em>%</b><span>ACCURACY</span></div><div><b data-roll="${p}">0</b><span>HEADSHOTS</span></div><div><b data-roll="${n.streak}">0</b><span>BEST STREAK</span></div><div><b>${a.stats?lr(a.stats.shots):"\u2014"}</b><span>SHOTS FIRED</span></div>${d}</div>
@@ -109848,7 +109836,7 @@ vCard = aCard; vCuv = uv;`).replace("#include <project_vertex>", `#include <proj
                 }), this.endT = 0, this.endPhase = 0, this._endRank(this.endAward.before)
             }
             _endRank(t) {
-                ce("e-into").textContent = `${lr(t.into)} / ${lr(t.span)} XP`, ce("e-next").textContent = t.t >= 1 ? "MAX RANK" : "RANK " + (t.rank + 1)
+                ce("e-into").textContent = `${lr(t.into)} / 100 RR`, ce("e-next").textContent = t.rr >= 2600 ? "BẬC CAO NHẤT" : window.ZRANK?.info(t.rank * 100).title || "", ce("e-lv").textContent = t.title, window.ZRANK && (ce("e-emb").innerHTML = window.ZRANK.badge(t.rank))
             }
             _endFrame(t) {
                 if (this.endT < 0) return;
@@ -109864,7 +109852,7 @@ vCard = aCard; vCuv = uv;`).replace("#include <project_vertex>", `#include <proj
                     s.style.transform = `scaleX(${e.before.t+(e.after.t-e.before.t)*a(n/1.4)})`, n > 1.4 && this.endPhase === 0 && (this.endPhase = 9, this._endRank(e.after), this.endT = -1);
                     return
                 }
-                this.endPhase === 0 ? (s.style.transform = `scaleX(${e.before.t+(1-e.before.t)*a(n/.9)})`, n >= .9 && (this.endPhase = 1, this.cb.sound("rankup"), ce("e-emb").innerHTML = z7(e.after.rank), ce("e-lv").textContent = e.after.rank, ce("e-tt").textContent = e.after.title, ce("e-emb").firstChild.animate([{
+                this.endPhase === 0 ? (s.style.transform = `scaleX(${e.before.t+(1-e.before.t)*a(n/.9)})`, n >= .9 && (this.endPhase = 1, this.cb.sound("rankup"), ce("e-emb").innerHTML = window.ZRANK?.badge(e.after.rank) || "", ce("e-lv").textContent = e.after.title, ce("e-emb").firstChild.animate([{
                     transform: "scale(1.9)",
                     filter: "brightness(3)"
                 }, {
@@ -113170,7 +113158,7 @@ ${o.filename||""}:${o.lineno||""}`
         if (!box) box = document.createElement('div'), box.style.cssText = 'position:fixed;left:8px;top:28%;z-index:97;font:12px sans-serif;color:#fff;background:#0009;padding:6px 8px;pointer-events:none;white-space:pre', document.body.append(box);
         const on = M.state === 'countdown' && document.getElementById('ui').classList.contains('hidden');
         box.hidden = !on;
-        if (on) box.textContent = `Sức mạnh bot: x${(window.ZKD || 1).toFixed(2)}\n` + M.bots.filter(b => b.team === M.player.team && b.money !== undefined)
+        if (on) box.textContent = M.bots.filter(b => b.team === M.player.team && b.money !== undefined)
             .map(b => `${b.name} · ${NAME[b.agent]} · ${window.ARM.def(b.zkey).name} · $${b.money} · giáp ${b.armor}`).join('\n');
     }
     window.SPIKE.botPoint = bot => {
@@ -113236,8 +113224,8 @@ ${o.filename||""}:${o.lineno||""}`
             M = m, m.k9.enemyT = 1e9;
             // K/D trung bình của người thật (+2 để đầu trận không nhảy vọt)
             const people = [m.player, ...m.bots.filter(b => b.human)];
-            const kd = people.reduce((t, a) => t + ((a.kills || 0) + 2) / ((a.deaths || 0) + 2), 0) / people.length;
-            window.ZKD = Math.max(.8, Math.min(1.7, Math.sqrt(kd)));
+            const kd = people.reduce((t, a) => t + ((a.kills || 0) + 2) / ((a.deaths || 0) + 2) + (a.isPlayer ? window.ZRANK?.bonus() || 0 : a.rankBonus || 0), 0) / people.length;
+            window.ZKD = Math.max(.8, Math.min(3, Math.sqrt(kd)));
             show();
             if (m.state !== 'live' || online()) return; // chơi mạng: bot không dùng kỹ năng
             const now = m.ctx.time();
@@ -113356,6 +113344,71 @@ ${o.filename||""}:${o.lineno||""}`
     meRef.on('value', s => { me = { coins: 0, owned: {}, ...s.val() }; window.ARM?.reset?.(); });
   });
 
+  // ===== RANK (lưu theo tài khoản) =====
+  {
+    const T = [['Iron', '#8a8f96'], ['Bronze', '#b0763d'], ['Silver', '#cfd6dd'], ['Gold', '#f0c04a'], ['Platinum', '#3fc1c9'], ['Diamond', '#c58bf2'], ['Ascendant', '#3ddc84'], ['Immortal', '#e0465a'], ['Radiant', '#fff1a8']];
+    let mine = { rr: 0, matches: 0, wins: 0 }, ref = null, uid = null;
+    const div = rr => Math.min(26, Math.floor((rr || 0) / 100));
+    const info = (rr = mine.rr) => {
+      const d = div(rr), into = rr - d * 100;
+      return { rr, rank: d + 1, into, span: 100, t: Math.min(1, into / 100), title: T[d / 3 | 0][0] + ' ' + 'I'.repeat(d % 3 + 1) };
+    };
+    const badge = n => {
+      const d = Math.max(0, Math.min(26, n - 1)), c = T[d / 3 | 0][1];
+      return `<svg viewBox="0 0 40 44" style="width:4.4rem;height:4.8rem;min-width:34px;min-height:38px;flex:none"><path d="M20 1l18 8v14c0 10-8 17-18 20C10 40 2 33 2 23V9z" fill="${c}33" stroke="${c}" stroke-width="2.5"/>${Array.from({ length: d % 3 + 1 }, (_, i) => `<path d="M11 ${18 + i * 7 - (d % 3) * 3.5}l9 6 9-6" fill="none" stroke="${c}" stroke-width="3"/>`).join('')}</svg>`;
+    };
+    const publish = () => db.ref('leaderboard/' + uid).set({ name: (auth.currentUser?.displayName || 'Người chơi').slice(0, 16), rr: mine.rr, matches: mine.matches, wins: mine.wins }).catch(e => console.warn('[rank] leaderboard', e.message));
+    window.ZRANK = {
+      info, badge,
+      // phần cộng ẩn vào K/D: Iron, Bronze 0; Silver +1; Gold +2; ...
+      bonus: (rr = mine.rr) => Math.max(0, (div(rr) / 3 | 0) - 1),
+      apply(win, kills, deaths) {
+        const before = info(), diff = Math.max(-7, Math.min(8, kills - deaths));
+        const delta = win === 0 ? 22 + Math.max(-5, diff) : win === 1 ? -18 + diff : 0;
+        const change = d => ({ rr: Math.max(0, (d?.rr || 0) + delta), matches: (d?.matches || 0) + 1, wins: (d?.wins || 0) + (win === 0 ? 1 : 0) });
+        mine = change(mine);
+        ref?.transaction(change).then(r => { mine = r.snapshot.val(); publish(); }).catch(() => alert('Không lưu được điểm rank'));
+        return { before, after: info(), gained: mine.rr - before.rr };
+      }
+    };
+    auth.onAuthStateChanged(u => {
+      ref?.off(); ref = null; uid = u?.uid; mine = { rr: 0, matches: 0, wins: 0 };
+      if (!u) return;
+      ref = db.ref('users/' + u.uid + '/rank');
+      let first = true;
+      ref.on('value', s => {
+        mine = { rr: 0, matches: 0, wins: 0, ...s.val() };
+        if (first) first = false, publish();
+        window.ZRANKREFRESH?.();
+      });
+    });
+    const board = el('div', 'zo'); board.hidden = true;
+    const css = document.createElement('style'); css.textContent = '.zo[hidden]{display:none!important}'; document.head.append(css);
+    const open = async () => {
+      board.hidden = false;
+      const draw = body => board.innerHTML = `<div style="width:min(94vw,560px)"><h2 style="margin:0">Bảng xếp hạng</h2>${body}<button class="zb" data-x>Đóng</button></div>`;
+      draw('<p>Đang tải…</p>');
+      try {
+        const list = [];
+        (await db.ref('leaderboard').orderByChild('rr').limitToLast(100).once('value')).forEach(c => { list.unshift({ id: c.key, ...c.val() }); });
+        const me = info();
+        draw(`<p>Bạn: <b>${me.title}</b> · ${me.into} RR</p>` + list.map((p, i) => {
+          const r = info(+p.rr || 0);
+          return `<div style="display:flex;gap:10px;padding:5px 8px;${p.id === uid ? 'background:#ffffff22' : ''}"><b style="width:34px">#${i + 1}</b><span style="flex:1">${esc(p.name || '?')}</span><span style="color:${T[(r.rank - 1) / 3 | 0][1]}">${r.title} · ${r.into} RR</span></div>`;
+        }).join(''));
+      } catch (e) { draw('<p>Không đọc được bảng xếp hạng. Hãy kiểm tra Security Rules của node "leaderboard".</p>'); }
+    };
+    board.addEventListener('click', e => { if (e.target.closest('[data-x]')) board.hidden = true; });
+    setInterval(() => {
+      const d = document.querySelector('[data-act="deploy"]');
+      if (!d || d.parentElement.querySelector('[data-lb]')) return;
+      const b = d.cloneNode(true);
+      b.removeAttribute('data-act'); b.dataset.lb = ''; b.classList.remove('primary'); b.querySelector('b').textContent = 'BẢNG XẾP HẠNG';
+      b.addEventListener('click', e => { e.stopPropagation(); open(); });
+      d.after(b);
+    }, 500);
+  }
+
   window.ZSHOP = { me: () => me, price: k => price(k), equip: (id, k) => meRef.child('skins/' + id).set(k).catch(() => alert('Không lưu được skin')), buy: (key, cost) => meRef.transaction(d => {
     if (!d) return d;
     if (d.coins < cost || d.owned?.[key]) return;
@@ -113405,7 +113458,7 @@ ${o.filename||""}:${o.lineno||""}`
     const pool = [m.bots.filter(b => b.team === P.team), m.bots.filter(b => b.team !== P.team)];
     for (const r of roster) {
       let a = P;
-      if (r !== mine) { const t = r.team === mine.team ? 0 : 1; a = pool[t].shift(); a.name = r.name; a.human = !!r.uid; }
+      if (r !== mine) { const t = r.team === mine.team ? 0 : 1; a = pool[t].shift(); a.name = r.name; a.human = !!r.uid; if (r.uid) db.ref('leaderboard/' + r.uid + '/rr').once('value').then(v => a.rankBonus = window.ZRANK.bonus(v.val() || 0)).catch(() => {}); }
       actor[r.id] = a; a.zid = r.id;
       if (r === mine || (!r.uid && host)) own.add(a);
     }
