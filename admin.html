@@ -1,0 +1,53 @@
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ZALORANT Admin</title>
+<style>:root{color-scheme:dark}body{margin:0 auto;max-width:980px;padding:14px;background:#0f1923;color:#ece8e1;font:15px system-ui,sans-serif}input,select,button{font:inherit;padding:7px;background:#1b2733;color:inherit;border:1px solid #ffffff44;border-radius:4px}button{cursor:pointer}button.m{background:#ff4655}fieldset{border:1px solid #ffffff33;margin:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}label{white-space:nowrap}</style>
+<h2>ZALORANT: quản trị người chơi</h2>
+<div id=login><input id=mail placeholder=Email> <input id=pw type=password placeholder="Mật khẩu"> <button class=m id=in>Đăng nhập admin</button></div>
+<p id=msg></p><div id=app hidden>
+<fieldset><legend>Người chơi</legend><select id=who></select><button id=reload>Tải lại</button><label><input type=checkbox id=all> Áp dụng cho TẤT CẢ</label></fieldset>
+<fieldset><legend>Xu</legend><input id=coins type=number min=0 placeholder="giữ nguyên"></fieldset>
+<fieldset><legend>Rank</legend><select id=rank></select><label>RR <input id=rr type=number min=0 max=99 value=0></label></fieldset>
+<fieldset><legend>Skin</legend><select id=gun></select><select id=skin></select><button data-s=give>Cấp</button><button data-s=take>Thu hồi</button><button data-s=equip>Cấp và trang bị</button><div id=have style="width:100%"></div></fieldset>
+<button class=m id=save>Lưu xu và rank</button></div>
+<script src=https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js></script>
+<script src=https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js></script>
+<script src=https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyAiNTHFLV9nLsNhWxt5Jb3zznNqVQzx-bE",authDomain:"zalorant.firebaseapp.com",projectId:"zalorant",appId:"1:929202851455:web:d5f1ed59290e21f6be794a",databaseURL:"https://zalorant-default-rtdb.asia-southeast1.firebasedatabase.app/"});
+const auth=firebase.auth(),db=firebase.database(),$=id=>document.getElementById(id);
+const GUNS={ar:'KR-7 Carbine',smg:'Vesper 9',shotgun:'M12 Breacher',pistol:'Strix 9',smg_sd:'Viper SD',ar_dmr:'KR-7 Marksman',ar_lmg:'KR-7 Saw',sg_br:'M12 Riot'};
+const SKINS=['dune','timberline','fracture','tigerstripe','topo','carbon','damascus','gold','obsidian'];
+const RANKS=['Iron','Bronze','Silver','Gold','Platinum','Diamond','Ascendant','Immortal','Radiant'].flatMap(n=>['I','II','III'].map(i=>n+' '+i));
+let users={},board={};
+const opt=(v,t)=>new Option(t,v);
+$('rank').add(opt('','giữ nguyên'));RANKS.forEach((n,i)=>$('rank').add(opt(i,n)));
+for(const[k,v]of Object.entries(GUNS))$('gun').add(opt(k,v));$('gun').add(opt('*','Tất cả súng'));
+SKINS.forEach(s=>$('skin').add(opt(s,s)));$('skin').add(opt('*','Tất cả skin'));
+const say=t=>$('msg').textContent=t;
+const fail=e=>say('Lỗi: '+e.message+' (kiểm tra mật khẩu và Rules của Firebase)');
+$('in').onclick=()=>auth.signInWithEmailAndPassword($('mail').value.trim(),$('pw').value).catch(fail);
+auth.onAuthStateChanged(u=>{if(u){$('login').hidden=true;say('UID của bạn: '+u.uid);load()}});
+async function load(){try{
+ users=(await db.ref('users').once('value')).val()||{};board=(await db.ref('leaderboard').once('value')).val()||{};
+ const keep=$('who').value;$('who').length=0;
+ for(const id in users)$('who').add(opt(id,(board[id]?.name||id)+' · '+(users[id].coins||0)+' xu'));
+ if(users[keep])$('who').value=keep;$('app').hidden=false;show();
+}catch(e){fail(e)}}
+function show(){const u=users[$('who').value]||{},rr=u.rank?.rr||0,d=Math.min(26,Math.floor(rr/100));
+ $('have').textContent='Hạng hiện tại: '+RANKS[d]+' ('+(rr-d*100)+' RR). Skin đã có: '+(Object.keys(u.owned||{}).join(', ')||'chưa có')}
+$('who').onchange=show;$('reload').onclick=load;
+const targets=()=>$('all').checked?Object.keys(users):[$('who').value].filter(Boolean);
+async function write(build,label){const ids=targets(),up={};ids.forEach(id=>build(id,up));
+ if(!Object.keys(up).length)return say('Chưa có gì để lưu.');
+ if(!confirm(label+' cho '+ids.length+' người chơi?'))return;
+ try{await db.ref().update(up);await load();say('Đã lưu.')}catch(e){fail(e)}}
+$('save').onclick=()=>{const c=$('coins').value,r=$('rank').value;
+ write((id,up)=>{if(c!=='')up['users/'+id+'/coins']=Math.max(0,Math.floor(+c));
+  if(r!==''){const rr=r*100+Math.min(99,Math.max(0,Math.floor(+$('rr').value)));up['users/'+id+'/rank/rr']=rr;
+   if(board[id])up['leaderboard/'+id+'/rr']=rr}},'Lưu xu/rank')};
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{
+ const act=b.dataset.s,g=$('gun').value,s=$('skin').value;
+ if(act==='equip'&&s==='*')return say('Chọn một skin cụ thể để trang bị.');
+ const guns=g==='*'?Object.keys(GUNS):[g],skins=s==='*'?SKINS:[s];
+ write((id,up)=>guns.forEach(g=>{skins.forEach(s=>up['users/'+id+'/owned/'+g+'_'+s]=act==='take'?null:true);
+  if(act==='equip')up['users/'+id+'/skins/'+g]=s}),b.textContent+' skin')});
+</script></html>
