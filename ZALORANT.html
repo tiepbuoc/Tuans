@@ -106701,7 +106701,7 @@ vCard = aCard; vCuv = uv;`).replace("#include <project_vertex>", `#include <proj
         const POOL = { x0: -20, x1: 20, z0: 52, z1: 72 };
         const WIN = 8, HALF = 5, PREP = 12, ROUND = 100, FUSE = 45, PLANT = 4, DEF = 7;
         const SITES = { A: { x0: -51, x1: -35, z0: -30, z1: -14, cx: -43, cz: -22 }, B: { x0: 35, x1: 51, z0: -30, z1: -14, cx: 43, cz: -22 } };
-        const inSite = p => Object.keys(SITES).find(k => { const s = SITES[k]; return p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1 && p.y < 1.5 });
+        const inSite = p => Object.keys(SITES).find(k => { const s = SITES[k]; if (s.has) return s.has(p); return p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1 && p.y < 1.5 });
         const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) + Math.abs(a.y - b.y) * 3;
         const S = { POOL, WIN, HALF, PREP, ROUND, SITES, round: 1, atk: 0, st: "carried", carrier: null, pos: { x: 0, y: 0, z: 0 }, fuse: 0, prog: 0, actor: null, kept: 0, plan: "A", m: null };
         let marker, hud, bar, info, btn;
@@ -106807,7 +106807,7 @@ vCard = aCard; vCuv = uv;`).replace("#include <project_vertex>", `#include <proj
         };
         S.newMatch = m => { S.m = m, S.round = 1, S.atk = 0 };
         S.setup = m => {
-            S.m = m, S.st = "carried", S.fuse = 0, S.prog = 0, S.kept = 0, S.actor = null, S.plan = Math.random() < .5 ? "A" : "B";
+            S.m = m, S.st = "carried", S.fuse = 0, S.prog = 0, S.kept = 0, S.actor = null, S.inSite = inSite, S.plan = Object.keys(SITES)[Math.random() * Object.keys(SITES).length | 0];
             const team = m.actors.filter(a => a.team === S.atk);
             S.carrier = team[Math.random() * team.length | 0];
             for (const b of m.bots) b.busy = !1, b.steer = null;
@@ -106899,7 +106899,7 @@ vCard = aCard; vCuv = uv;`).replace("#include <project_vertex>", `#include <proj
             const P = m.player, side = P.team === S.atk, live = m.state === "live";
             let t = `ROUND ${S.round} · ${S.sideName(P.team)}`, hint = "", pct = 0;
             if (m.state === "countdown") hint = `CHUẨN BỊ ${Math.ceil(m.countdown)}s · bấm B để mua súng`;
-            else if (S.st === "carried") hint = S.carrier === P ? (inSite(P.pos) ? "GIỮ F ĐỂ ĐẶT SPIKE" : "BẠN CẦM SPIKE · đem tới site A hoặc B") : side ? "Hộ tống người cầm spike" : "Giữ site A / B";
+            else if (S.st === "carried") hint = S.carrier === P ? (inSite(P.pos) ? "GIỮ F ĐỂ ĐẶT SPIKE" : "BẠN CẦM SPIKE · đem tới site " + Object.keys(SITES).join(", ")) : side ? "Hộ tống người cầm spike" : "Giữ site A / B";
             else if (S.st === "dropped") hint = side ? "Spike bị rơi · tới nhặt" : "Spike đã rơi";
             else if (S.st === "planted") hint = side ? "Bảo vệ spike" : P.alive && dist(P.pos, S.pos) < 2 ? "GIỮ F ĐỂ GỠ" : "Tới gỡ spike";
             if (live && S.actor) pct = S.prog / (S.st === "planted" ? DEF : PLANT), S.actor === P && (hint = S.st === "planted" ? "ĐANG GỠ…" : "ĐANG ĐẶT…");
@@ -113396,6 +113396,11 @@ ${o.filename||""}:${o.lineno||""}`
         const site = (k, r) => spread(S.SITES[k].cx, S.SITES[k].cz, r);
         const role = bot.role || 0;
         if (S.st === 'planted') return spread(S.pos.x, S.pos.z, bot.team === S.atk ? 24 : 6);
+        if (S.custom) {
+            if (bot.team === S.atk) return S.st === 'dropped' && role === 0 ? { x: S.pos.x, z: S.pos.z } : site(S.plan, 6);
+            const K = Object.keys(S.SITES), s = m.actors.find(a => a.alive && a.team === S.atk && S.inSite(a.pos));
+            return site(s && role !== 1 ? S.inSite(s.pos) : K[role % K.length], 8);
+        }
         if (bot.team === S.atk) {
             if (S.st === 'dropped' && role === 0) return { x: S.pos.x, z: S.pos.z };
             if (bot !== S.carrier && bot.via !== null) {
@@ -114943,7 +114948,7 @@ body.ztrain #zsb i{font-size:18px}
     if (sky) {
       cur && G.gfx.scene.remove(cur); cur = null;
       W.cols = sky.cols; W.grid = sky.grid; nav.nodes.splice(0, nav.nodes.length, ...sky.nodes);
-      S.spawnPoint = sky.spawn; Object.assign(S.SITES.A, sky.A); Object.assign(S.SITES.B, sky.B); Object.assign(S.POOL, sky.pool);
+      S.spawnPoint = sky.spawn; S.custom = false; delete S.SITES.C; S.SITES.A = sky.A; S.SITES.B = sky.B; S.plan = 'A'; Object.assign(S.POOL, sky.pool);
       sky.vis.forEach(([o, v]) => o.visible = v); document.getElementById('mm').style.display = ''; sky = null; rebuild();
     }
     if (!map) return;
@@ -114960,23 +114965,36 @@ body.ztrain #zsb i{font-size:18px}
     });
     const k = map.scale;
     root.scale.multiplyScalar(k); root.position.multiplyScalar(k);
-    root.position.x -= (lo.x + hi.x) / 2 * k; root.position.y -= lo.y * k; root.position.z -= (lo.z + hi.z) / 2 * k;
+    root.position.x -= (lo.x + hi.x) / 2 * k; root.position.y += (map.y || 0) - lo.y * k; root.position.z -= (lo.z + hi.z) / 2 * k;
     root.updateMatrixWorld(true);
-    const W2 = (hi.x - lo.x) * k, D2 = (hi.z - lo.z) * k, top = (hi.y - lo.y) * k;
+    const W2 = (hi.x - lo.x) * k, D2 = (hi.z - lo.z) * k, top = (hi.y - lo.y) * k + (map.y || 0);
     if (Math.max(W2, D2) > 300) throw Error('Map lớn hơn 300 m, hãy giảm tỉ lệ');
     const boxes = voxels(root, v);
-    sky = { cols: W.cols, grid: W.grid, nodes: [...nav.nodes], spawn: S.spawnPoint, A: { ...S.SITES.A }, B: { ...S.SITES.B }, pool: { ...S.POOL }, vis: [...set].filter(o => !o.isLight || o.isPointLight || o.isSpotLight).map(o => [o, o.visible]) };
+    // bản đồ cũ chỉ có điểm: đổi thành khối
+    const Z = map.zones || Object.entries(map.pts).map(([t, a]) => ({ t, p: a.map(n => n * k), s: t.length > 1 ? [6, 3, 6] : [12, 3, 12], r: 0 }));
+    // kích thước nửa vùng cần phủ sàn và lưới đường đi
+    const EX = Math.max(W2 / 2, ...Z.map(z => Math.abs(z.p[0]) + Math.hypot(z.s[0], z.s[2]) / 2)) + 2;
+    const EZ = Math.max(D2 / 2, ...Z.map(z => Math.abs(z.p[2]) + Math.hypot(z.s[0], z.s[2]) / 2)) + 2;
+    const T = await import('https://esm.sh/three@0.180.0');
+    const floor = new T.Mesh(new T.PlaneGeometry(EX * 2, EZ * 2).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x59636e }));
+    floor.position.y = -.01; floor.receiveShadow = true;
+    // điểm (x, z) trong hệ của khối -> thế giới, và kiểm tra nằm trong khối
+    const world = (z, x, d) => ({ x: z.p[0] + x * Math.cos(z.r) + d * Math.sin(z.r), z: z.p[2] - x * Math.sin(z.r) + d * Math.cos(z.r) });
+    const inside = (z, p) => { const dx = p.x - z.p[0], dz = p.z - z.p[2], c = Math.cos(z.r), s = Math.sin(z.r);
+      return Math.abs(dx * c - dz * s) <= z.s[0] / 2 && Math.abs(dx * s + dz * c) <= z.s[2] / 2 && p.y >= z.p[1] - .6 && p.y <= z.p[1] + z.s[1]; };
+    sky = { cols: W.cols, grid: W.grid, nodes: [...nav.nodes], spawn: S.spawnPoint, A: S.SITES.A, B: S.SITES.B, pool: { ...S.POOL }, vis: [...set].filter(o => !o.isLight || o.isPointLight || o.isSpotLight).map(o => [o, o.visible]) };
     sky.vis.forEach(([o]) => o.visible = false);
-    G.gfx.scene.add(cur = root);
+    cur = new T.Group; cur.add(root, floor); G.gfx.scene.add(cur);
     W.cols = []; W.grid = new Map;
     for (const q of boxes) W.addCollider(q.x0 * C, q.y * H - .25, q.z0 * C, q.x1 * C, q.top, q.z1 * C, 'concrete');
+    W.addCollider(-EX, -1, -EZ, EX, 0, EZ, 'concrete');
     Object.assign(S.POOL, { x0: 999, x1: 999, z0: 999, z1: 999 });
-    const P = Object.fromEntries(Object.entries(map.pts).map(([n, a]) => [n, { x: a[0] * k, y: a[1] * k, z: a[2] * k }]));
-    for (const n of ['A', 'B']) { const q = P[n]; Object.assign(S.SITES[n], { x0: q.x - 6, x1: q.x + 6, z0: q.z - 6, z1: q.z + 6, cx: q.x, cz: q.z }); }
+    const first = t => Z.find(z => z.t === t), at = z => ({ x: z.p[0], y: z.p[1], z: z.p[2] });
+    const P = { atk: at(first('atk')), def: at(first('def')) };
     // lưới đường đi cho bot, chỉ giữ phần đi tới được từ điểm tấn công
-    const step = Math.max(2.5, Math.sqrt(W2 * D2 / 800));
+    const step = Math.max(2.5, Math.sqrt(EX * EZ * 4 / 800));
     nav.nodes.length = 0; nav.add(P.atk.x, P.atk.y, P.atk.z, 'stair');
-    for (let x = -W2 / 2 + 1; x < W2 / 2; x += step) for (let z = -D2 / 2 + 1; z < D2 / 2; z += step)
+    for (let x = -EX + 1; x < EX; x += step) for (let z = -EZ + 1; z < EZ; z += step)
       for (let s = top + 1, y; (y = W.groundAt(x, z, s)) > -1; s = y - 1.8)
         W.overlap(x - .4, y + .32, z - .4, x + .4, y + 1.7, z + .4, true) || nav.add(x, y, z, 'stair');
     nav.build(step * 1.8);
@@ -114986,11 +115004,27 @@ body.ztrain #zsb i{font-size:18px}
     if (keep.length < 10) { await window.ZMAPUSE(null); throw Error('Điểm tấn công bị kẹt, hãy đặt lại trong trang admin'); }
     nav.nodes.length = 0; keep.forEach(n => nav.add(n.x, n.y, n.z, 'stair')); nav.build(step * 1.8);
     const near = q => [...nav.nodes].sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y, a.z - q.z) - Math.hypot(b.x - q.x, b.y - q.y, b.z - q.z));
-    const spots = { atk: near(P.atk).slice(0, 7), def: near(P.def).slice(0, 7) };
+    // chỗ đứng hồi sinh nằm trong các khối spawn
+    const spots = {};
+    for (const t of ['atk', 'def']) {
+      spots[t] = [];
+      for (const z of Z.filter(q => q.t === t)) for (let x = -z.s[0] / 2 + .6; x <= z.s[0] / 2 - .5; x += 1.3) for (let d = -z.s[2] / 2 + .6; d <= z.s[2] / 2 - .5; d += 1.3) {
+        const q = world(z, x, d), y = W.groundAt(q.x, q.z, z.p[1] + Math.min(z.s[1], 2));
+        if (y >= z.p[1] - 1.5 && !W.overlap(q.x - .4, y + .32, q.z - .4, q.x + .4, y + 1.7, q.z + .4, true)) spots[t].push({ x: q.x, y, z: q.z, yaw: z.r });
+      }
+      if (spots[t].length < 5) spots[t] = near(P[t]).slice(0, 7).map(n => ({ x: n.x, y: n.y, z: n.z, yaw: first(t).r }));
+    }
+    delete S.SITES.A; delete S.SITES.B; delete S.SITES.C;
+    for (const n of ['A', 'B', 'C']) {
+      const l = Z.filter(z => z.t === n); if (!l.length) continue;
+      const q = near(at(l[0])).find(p => inside(l[0], p)) || at(l[0]), h = Math.hypot(l[0].s[0], l[0].s[2]) / 2;
+      S.SITES[n] = { x0: q.x - h, x1: q.x + h, z0: q.z - h, z1: q.z + h, cx: q.x, cz: q.z, has: p => l.some(z => inside(z, p)) };
+    }
+    S.custom = true; S.plan = Object.keys(S.SITES)[Math.random() * Object.keys(S.SITES).length | 0];
     S.spawnPoint = (m, a) => {
       const side = a.team === S.atk ? 'atk' : 'def', i = m.actors.filter(q => q.team === a.team).indexOf(a);
       const n = spots[side][i % spots[side].length];
-      return { x: n.x, y: n.y, z: n.z, yaw: Math.atan2(n.x, n.z) };
+      return { x: n.x, y: n.y, z: n.z, yaw: n.yaw };
     };
     document.getElementById('mm').style.display = 'none'; rebuild();
   };
